@@ -35,7 +35,7 @@ export const createVerificationAndSendEmail = async ({
     expiresAt,
   });
 
-  const url = buildUrl(token);                    
+  const url = buildUrl(token);
   const html = buildTemplate(url, existingUser);
 
   await EmailService.send({
