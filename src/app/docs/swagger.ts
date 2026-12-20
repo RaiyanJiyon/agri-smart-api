@@ -61,7 +61,7 @@ export const swaggerSpec = {
           data: { description: 'Endpoint-specific result; may be null.' },
           meta: {
             type: 'object',
-            description: 'Present only when the handler supplies pagination metadata.',
+            description: 'Optional envelope-level metadata; no current route populates this field.',
           },
         },
       },
@@ -801,7 +801,7 @@ export const swaggerSpec = {
         tags: ['Disease Detection'],
         summary: 'Upload an image for disease detection',
         description:
-          'Send multipart form data. The image field is processed by Multer; profileId is required in the same form. Image upload limits and accepted formats are enforced by upload middleware.',
+          'Send multipart form data with a JPEG, PNG, or WebP image up to 5 MiB and a profileId. The image field is processed by Multer.',
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
@@ -815,7 +815,7 @@ export const swaggerSpec = {
                   profileId: { type: 'string', minLength: 1 },
                 },
               },
-              encoding: { image: { contentType: 'image/*' } },
+              encoding: { image: { contentType: 'image/jpeg, image/png, image/webp' } },
             },
           },
         },

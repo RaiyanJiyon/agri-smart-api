@@ -7,6 +7,6 @@ export const fileSchema = z
   .refine((file) => file.size <= 5 * 1024 * 1024, {
     error: 'File size must be less than or equal to 5MB.',
   })
-  .refine((file) => ['image/jpeg', 'image/png', 'image/gif'].includes(file.type), {
-    error: 'Invalid file type. Only JPEG, PNG, and GIF are allowed.',
+  .refine((file) => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type), {
+    error: 'Invalid file type. Only JPEG, PNG, and WebP are allowed.',
   });

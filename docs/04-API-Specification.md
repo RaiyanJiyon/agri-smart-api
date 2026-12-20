@@ -102,7 +102,7 @@ The API uses lowercase, hyphenated paths and resource-oriented names where pract
 
 Pagination is currently implemented on the notification list, admin user list, and admin activity list. These endpoints accept `page` (one-based, minimum 1) and `limit` (1–100).
 
-When supplied by a handler, pagination metadata is returned as `meta: { page, limit, total }`.
+Pagination is returned inside the endpoint-specific `data` object for the currently implemented paginated routes; see Section 5.5.
 
 ## 3.6 Filtering
 
@@ -252,7 +252,7 @@ Successful API operations return the following structure:
 | success    | Always `true`                                                         |
 | message    | Human-readable summary of the operation                               |
 | data       | Business data returned by the operation; may be `null`                |
-| meta       | Optional pagination metadata, supplied only by handlers that paginate |
+| meta       | Optional envelope-level metadata; no current route populates this field |
 
 ## 5.4 Standard Error Response
 
@@ -269,9 +269,7 @@ Failed API operations return the following structure:
 
 ## 5.5 Pagination Response
 
-Only endpoints that implement pagination return `meta`. The current paginated endpoints are `GET /notification`, `GET /admin/users`, and `GET /admin/activity`.
-
-The metadata shape is `{ page, limit, total }`.
+The current paginated endpoints are `GET /notification`, `GET /admin/users`, and `GET /admin/activity`. Their pagination is nested inside `data.pagination` with `{ page, limit, total, totalPages }`. Notification list data also includes `notifications` and `unreadCount`; admin user list data includes `users`; admin activity data includes `activities`. These routes do not currently populate the envelope-level `meta` field.
 
 ## 5.6 Validation Errors
 
@@ -469,7 +467,7 @@ The Disease Detection API manages crop image analysis and disease diagnosis hist
 ### Business Rules
 
 - Reports belong to the authenticated user.
-- Uploaded images shall be validated.
+- Uploads accept JPEG, PNG, and WebP images up to 5 MiB.
 - Reports shall preserve diagnosis history.
 - Create requests use `multipart/form-data` with an `image` file and `profileId`.
 - Creation returns HTTP 201 with a report whose processing is asynchronous; use report detail/history to check status.
@@ -532,6 +530,7 @@ The Admin API provides operational capabilities for managing the AgriSmart platf
 ### Business Rules
 
 - Administrative endpoints require administrator privileges.
+- The implementation currently authorizes the exact `admin` role; `super_admin` tokens are not accepted by admin routes.
 - Administrative operations shall be audited.
 - Administrators shall not bypass business validation rules.
 - The current API does not expose `/admin/dashboard` or `/admin/reports`; use the routes listed above.
