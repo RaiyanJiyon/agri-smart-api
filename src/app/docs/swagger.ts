@@ -727,7 +727,7 @@ export const swaggerSpec = {
         tags: ['Crop Recommendations'],
         summary: 'Generate a crop recommendation',
         description:
-          'Creates the recommendation synchronously; the handler responds with HTTP 201.',
+          'Creates a pending recommendation record and queues asynchronous processing; the handler responds with HTTP 201.',
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,

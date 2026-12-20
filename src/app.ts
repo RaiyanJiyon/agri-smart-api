@@ -21,7 +21,7 @@ app.use(helmet());
 
 app.use(
   cors({
-    origin: config.CLIENT_URL.length > 0 ? config.CLIENT_URL : ['http://localhost:5173'], // Allow multiple origins from the .env file
+    origin: config.CLIENT_URL.length > 0 ? config.CLIENT_URL : ['http://localhost:3000'],
     credentials: true, // Allow cookies/auth headers if needed
   })
 );

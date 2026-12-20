@@ -86,45 +86,27 @@ All timestamps shall use the ISO 8601 standard in UTC unless otherwise documente
 
 ## 3.4 Naming Conventions
 
-The API follows these naming conventions:
+The API uses lowercase, hyphenated paths and resource-oriented names where practical. The implemented paths include:
 
-- Resource names use plural nouns.
-- Endpoint paths use lowercase letters.
-- Words are separated with hyphens.
-- Query parameters use camelCase where appropriate.
-
-Examples:
-- `/users`
+- `/farms`
 - `/crop-recommendations`
-- `/disease-reports`
-- `/ai/conversations`
+- `/disease-detection`
+- `/ai-assistant`
+- `/notification`
 
 ## 3.5 Pagination
 
-Endpoints returning collections should support pagination where appropriate.
+Pagination is currently implemented on the notification list, admin user list, and admin activity list. These endpoints accept `page` (one-based, minimum 1) and `limit` (1–100).
 
-Pagination behavior includes:
-
-- Page number
-- Page size
-- Total records
-- Total pages
+When supplied by a handler, pagination metadata is returned as `meta: { page, limit, total }`.
 
 ## 3.6 Filtering
 
-Collection endpoints may support filtering based on business requirements.
-
-Examples include:
-
-- Status
-- Date range
-- Processing state
+The admin user list supports `search`, `role`, and `status` filters. The admin activity list supports `adminId`, `targetUserId`, and `action` filters. Other collection endpoints do not currently define filtering parameters.
 
 ## 3.7 Sorting
 
-Collection endpoints may support sorting.
-
-The default ordering should prioritize the most recently created or updated resources unless otherwise specified.
+Sorting parameters are not currently exposed by the implemented collection endpoints.
 
 # 4. Authentication
 
@@ -146,26 +128,23 @@ The API follows these authentication principles:
 
 ## 4.3 Public Endpoints
 
-The following categories of endpoints are publicly accessible:
+The following endpoints do not require a bearer access token:
 
-- User registration
-- User login
-- Email verification
-- Password recovery
-- Health check endpoints
+- `GET /health`
+- `POST /auth/register`
+- `POST /auth/login`
+- `POST /auth/verify-email`
+- `POST /auth/resend-verification-email`
+- `POST /auth/forgot-password`
+- `POST /auth/reset-password`
 
 ## 4.4 Protected Endpoints
 
-The following categories of endpoints require authentication:
+Protected business endpoints require a bearer access token. Refresh-token session endpoints use the refresh cookie as noted below.
 
-- Session management (logout, token refresh)
-- Password changes (change-password)
-- User profile management
-- Dashboard
-- Crop recommendations
-- Disease reports
-- AI assistant
-- Administrative operations
+- Profile, farms, dashboard, crop recommendations, disease detection, AI assistant, and notifications
+- `POST /auth/logout-all` and `POST /auth/change-password`
+- All admin endpoints (administrator role required)
 
 ## 4.5 Authentication Flow
 
@@ -188,13 +167,15 @@ Administrative endpoints shall require elevated permissions.
 
 ## 4.7 Authentication Header
 
-Protected requests shall include authentication credentials in the HTTP Authorization header.
+Protected requests shall include the access token returned by login or refresh in the HTTP Authorization header.
 
 Example:
 
 ```http
-Authorization: <authentication credentials>
+Authorization: Bearer <accessToken>
 ```
+
+Login and refresh also set an HttpOnly `refreshToken` cookie. Browser clients calling login, refresh, or logout must send credentials. The cookie uses `SameSite=Lax` in development and `SameSite=None; Secure` in production.
 
 ## 4.8 Authentication Errors
 
@@ -209,9 +190,9 @@ Examples include:
 
 ## 4.9 Session Management
 
-Authenticated access shall remain valid according to the configured session policy.
+The access token is returned in the JSON response; the refresh token is not returned in JSON. It is stored in the `refreshToken` HttpOnly cookie. `POST /auth/refresh-token` reads and rotates this cookie, returns a new access token, and sets the replacement cookie.
 
-Session expiration, renewal, and revocation shall follow the authentication strategy defined by the implementation.
+`POST /auth/logout` clears the current refresh cookie. `POST /auth/logout-all` revokes all sessions and requires a bearer access token.
 
 ## 4.10 Future Authentication Enhancements
 
@@ -226,15 +207,17 @@ Potential future enhancements include:
 
 ## 4.11 Endpoint Authentication Matrix
 
-| Module | Authentication Required |
-|---------|-------------------------|
-| Authentication | No (except change password, logout) |
-| User Profile | Yes |
-| Dashboard | Yes |
-| Crop Recommendation | Yes |
-| Disease Detection | Yes |
-| AI Assistant | Yes |
-| Admin | Yes (Administrator only) |
+| Module              | Authentication Required                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication      | No for registration, login, verification, and password recovery; refresh/logout use the refresh cookie; logout-all and change-password require a bearer token |
+| User Profile        | Yes                                                                                                                                                           |
+| Farms               | Yes                                                                                                                                                           |
+| Dashboard           | Yes                                                                                                                                                           |
+| Crop Recommendation | Yes                                                                                                                                                           |
+| Disease Detection   | Yes                                                                                                                                                           |
+| AI Assistant        | Yes                                                                                                                                                           |
+| Notifications       | Yes                                                                                                                                                           |
+| Admin               | Yes (Administrator only)                                                                                                                                      |
 
 # 5. Standard Request & Response Format
 
@@ -250,52 +233,50 @@ API requests shall follow these principles:
 
 - Request bodies shall contain only data required by the operation.
 - Resource identifiers shall be supplied through path parameters where appropriate.
-- Filtering, pagination, and sorting shall use query parameters.
+- Implemented filtering and pagination use query parameters.
 - Authentication credentials shall be supplied through request headers.
 - File uploads shall use multipart form data when required.
+- The health endpoint returns its own health-status payload rather than the standard success envelope.
 
 ## 5.3 Standard Success Response
 
-Successful API operations shall return the following structure:
+Successful API operations return the following structure:
 
-| Field | Purpose |
-|--------|---------|
-| success | Indicates whether the request succeeded |
-| message | Human-readable summary of the operation |
-| data | Business data returned by the operation |
-| meta | Optional metadata such as pagination information |
+| Field      | Purpose                                                               |
+| ---------- | --------------------------------------------------------------------- |
+| statusCode | HTTP status code                                                      |
+| success    | Always `true`                                                         |
+| message    | Human-readable summary of the operation                               |
+| data       | Business data returned by the operation; may be `null`                |
+| meta       | Optional pagination metadata, supplied only by handlers that paginate |
 
 ## 5.4 Standard Error Response
 
-Failed API operations shall return the following structure:
+Failed API operations return the following structure:
 
-| Field | Purpose |
-|--------|---------|
-| success | Indicates the request failed |
-| message | Human-readable error summary |
-| errors | Detailed validation or business errors where applicable |
-| traceId | Optional identifier used for troubleshooting and log correlation |
+| Field        | Purpose                                                                |
+| ------------ | ---------------------------------------------------------------------- |
+| success      | Always `false`                                                         |
+| status       | HTTP status code                                                       |
+| message      | Human-readable error summary                                           |
+| errorSources | Optional array of `{ path, message }` validation or rate-limit details |
+| retryAfter   | Optional retry delay in seconds                                        |
+| stack        | Included only in development                                           |
 
 ## 5.5 Pagination Response
 
-Endpoints returning collections should include pagination metadata.
+Only endpoints that implement pagination return `meta`. The current paginated endpoints are `GET /notification`, `GET /admin/users`, and `GET /admin/activity`.
 
-Typical metadata includes:
-
-- Current page
-- Page size
-- Total records
-- Total pages
+The metadata shape is `{ page, limit, total }`.
 
 ## 5.6 Validation Errors
 
 Validation failures shall clearly identify invalid input.
 
-Validation error information may include:
+Validation error information is returned in `errorSources`:
 
-- Field name
-- Validation message
-- Error code (optional)
+- `path`: the field path (string or number)
+- `message`: a human-readable validation message
 
 ## 5.7 Business Errors
 
@@ -305,9 +286,9 @@ Business errors should help API consumers understand why the requested operation
 
 ## 5.8 Empty Responses
 
-Operations that do not return business data shall still follow the standard response format.
+Operations that do not return business data still use the standard success envelope.
 
-The data field may be empty where appropriate.
+The `data` field is `null` where appropriate. Implemented delete and logout operations return HTTP 200 with `data: null`; they do not return HTTP 204.
 
 ## 5.9 File Upload Responses
 
@@ -323,29 +304,33 @@ All API endpoints shall:
 - Avoid exposing internal implementation details.
 - Preserve backward compatibility for response contracts.
 
-## 5.11 HTTP Status Code Policy
+## 5.11 HTTP Status Codes
 
-The API shall use HTTP status codes consistently.
+The implemented API commonly uses:
 
-Typical mappings include:
-
-| Status Code | Usage |
-|-------------|-------|
-| 200 OK | Successful retrieval or update |
-| 201 Created | Resource successfully created |
-| 204 No Content | Successful operation with no response body |
-| 400 Bad Request | Invalid request format or validation failure |
-| 401 Unauthorized | Authentication required or failed |
-| 403 Forbidden | Authenticated but insufficient permissions |
-| 404 Not Found | Requested resource does not exist |
-| 409 Conflict | Business conflict (for example, duplicate email) |
-| 422 Unprocessable Entity | Request is well-formed but violates business rules (optional, depending on team convention) |
-| 429 Too Many Requests | Rate limit exceeded |
-| 500 Internal Server Error | Unexpected server-side failure |
+| Status Code               | Usage                                            |
+| ------------------------- | ------------------------------------------------ |
+| 200 OK                    | Successful retrieval or update                   |
+| 201 Created               | Resource successfully created                    |
+| 400 Bad Request           | Invalid request format or validation failure     |
+| 401 Unauthorized          | Authentication required or failed                |
+| 403 Forbidden             | Authenticated but insufficient permissions       |
+| 404 Not Found             | Requested resource does not exist                |
+| 409 Conflict              | Business conflict (for example, duplicate email) |
+| 429 Too Many Requests     | Rate limit exceeded                              |
+| 500 Internal Server Error | Unexpected server-side failure                   |
 
 # 6. API Endpoints
 
-## 6.1 Authentication
+## 6.1 Health
+
+| Method | Endpoint | Description                   | Authentication Required |
+| ------ | -------- | ----------------------------- | ----------------------- |
+| GET    | /health  | Check API and database health | No                      |
+
+The health endpoint returns `{ status, timeStamp, database }` directly, not the standard response envelope. It returns HTTP 200 when the database is connected and HTTP 500 when it is unavailable.
+
+## 6.2 Authentication
 
 ### Purpose
 
@@ -355,18 +340,18 @@ It provides operations for account registration, authentication, account recover
 
 ### Endpoints
 
-| Method | Endpoint | Description | Authentication Required |
-|----------|----------------------------|--------------------------------|-------------------------|
-| POST | /auth/register | Register a new account | No |
-| POST | /auth/login | Authenticate a user | No |
-| POST | /auth/logout | End the current session | Yes |
-| POST | /auth/refresh-token | Refresh authentication credentials | Yes |
-| POST | /auth/forgot-password | Request password reset | No |
-| POST | /auth/reset-password | Reset account password | No |
-| POST | /auth/change-password | Change account password | Yes |
-| POST | /auth/verify-email | Verify email address | No |
-| POST | /auth/resend-verification | Resend verification email | No |
-| GET | /auth/me | Retrieve authenticated user information | Yes |
+| Method | Endpoint                        | Description                                        | Authentication Required |
+| ------ | ------------------------------- | -------------------------------------------------- | ----------------------- |
+| POST   | /auth/register                  | Register a new account                             | No                      |
+| POST   | /auth/login                     | Authenticate a user                                | No                      |
+| POST   | /auth/verify-email              | Verify an email using a token                      | No                      |
+| POST   | /auth/resend-verification-email | Request another verification email                 | No                      |
+| POST   | /auth/refresh-token             | Rotate the refresh token and issue an access token | Refresh cookie          |
+| POST   | /auth/logout                    | End the current refresh-token session              | Refresh cookie          |
+| POST   | /auth/logout-all                | End all sessions for the current user              | Yes                     |
+| POST   | /auth/change-password           | Change the current user's password                 | Yes                     |
+| POST   | /auth/forgot-password           | Request password reset                             | No                      |
+| POST   | /auth/reset-password            | Reset a password using an emailed token            | No                      |
 
 ### Business Rules
 
@@ -375,6 +360,9 @@ It provides operations for account registration, authentication, account recover
 - Password changes require an authenticated user.
 - Password reset requires successful account verification.
 - Authentication failures shall not expose sensitive account information.
+- Registration requires `name`, `email`, and `password`; login requires `email` and `password`.
+- Verification and password-reset tokens are supplied in the JSON request body.
+- The current-user profile is available at `GET /profile/me`; there is no `GET /auth/me` endpoint.
 
 ### Future Endpoints
 
@@ -383,28 +371,42 @@ It provides operations for account registration, authentication, account recover
 - Device management
 - Session history
 
-## 6.2 User Profile
+## 6.3 User Profile
 
 ### Purpose
 
-The User Profile API manages farmer profile information and farm-related details.
+The User Profile API manages the authenticated user's profile.
 
 ### Endpoints
 
-| Method | Endpoint | Description | Authentication Required |
-|----------|-------------------------|------------------------------|-------------------------|
-| GET | /profile | Retrieve current profile | Yes |
-| PATCH | /profile | Update profile information | Yes |
-| POST | /profile/avatar | Upload profile image | Yes |
-| DELETE | /profile/avatar | Remove profile image | Yes |
+| Method | Endpoint    | Description              | Authentication Required |
+| ------ | ----------- | ------------------------ | ----------------------- |
+| GET    | /profile/me | Retrieve current profile | Yes                     |
+| PATCH  | /profile/me | Update current profile   | Yes                     |
 
 ### Business Rules
 
 - Every user owns exactly one profile.
 - Users may update only their own profile.
 - Profile updates shall be validated before persistence.
+- Profile updates may include `firstName`, `lastName`, `phone`, `avatar` (URL), and `address`.
+- Dedicated avatar upload/delete endpoints are not currently implemented.
 
-## 6.3 Dashboard
+## 6.4 Farms
+
+### Endpoints
+
+| Method | Endpoint        | Description               | Authentication Required |
+| ------ | --------------- | ------------------------- | ----------------------- |
+| POST   | /farms          | Create a farm             | Yes                     |
+| GET    | /farms          | List current user's farms | Yes                     |
+| GET    | /farms/{farmId} | Retrieve a farm           | Yes                     |
+| PATCH  | /farms/{farmId} | Update a farm             | Yes                     |
+| DELETE | /farms/{farmId} | Delete a farm             | Yes                     |
+
+Farm creation requires `name`, `location`, `area`, and `areaUnit`. Updates accept one or more of those fields. Supported area units are `acre`, `hectare`, `bigha`, and `katha`.
+
+## 6.5 Dashboard
 
 ### Purpose
 
@@ -412,16 +414,17 @@ The Dashboard API provides summarized information required by the AgriSmart dash
 
 ### Endpoints
 
-| Method | Endpoint | Description | Authentication Required |
-|----------|---------------------|---------------------------|-------------------------|
-| GET | /dashboard | Retrieve dashboard summary | Yes |
+| Method | Endpoint   | Description                | Authentication Required |
+| ------ | ---------- | -------------------------- | ----------------------- |
+| GET    | /dashboard | Retrieve dashboard summary | Yes                     |
 
 ### Business Rules
 
 - Dashboard data shall contain only information owned by the authenticated user.
 - Dashboard responses should prioritize recent activity.
+- The response includes the profile, farms, recent crop recommendations, recent disease reports, and recent conversations.
 
-## 6.4 Crop Recommendation
+## 6.6 Crop Recommendation
 
 ### Purpose
 
@@ -429,20 +432,22 @@ The Crop Recommendation API manages crop recommendation requests and historical 
 
 ### Endpoints
 
-| Method | Endpoint | Description | Authentication Required |
-|----------|-------------------------------|-------------------------------------|-------------------------|
-| POST | /crop-recommendations | Request a new recommendation | Yes |
-| GET | /crop-recommendations | Retrieve recommendation history | Yes |
-| GET | /crop-recommendations/{id} | Retrieve recommendation details | Yes |
-| DELETE | /crop-recommendations/{id} | Remove recommendation history (optional policy) | Yes |
+| Method | Endpoint                                 | Description                     | Authentication Required |
+| ------ | ---------------------------------------- | ------------------------------- | ----------------------- |
+| POST   | /crop-recommendations                    | Create a recommendation request | Yes                     |
+| GET    | /crop-recommendations                    | Retrieve recommendation history | Yes                     |
+| GET    | /crop-recommendations/{recommendationId} | Retrieve recommendation details | Yes                     |
+| DELETE | /crop-recommendations/{recommendationId} | Delete a recommendation         | Yes                     |
 
 ### Business Rules
 
 - Recommendations belong to the authenticated user.
 - Recommendation history shall remain accessible.
 - Recommendation requests shall be validated before processing.
+- Create requests require `profileId` and `inputParameters`: `location`, `fieldArea`, `soilType`, `soilPh`, `nitrogen`, `phosphorus`, `potassium`, `averageTemperature`, and `annualRainfall`.
+- Creation returns HTTP 201 with a record in `pending` state; processing runs asynchronously. Fetch the record or history to observe its result.
 
-## 6.5 Disease Detection
+## 6.7 Disease Detection
 
 ### Purpose
 
@@ -450,20 +455,22 @@ The Disease Detection API manages crop image analysis and disease diagnosis hist
 
 ### Endpoints
 
-| Method | Endpoint | Description | Authentication Required |
-|----------|-----------------------------|------------------------------------|-------------------------|
-| POST | /disease-reports | Submit crop image for analysis | Yes |
-| GET | /disease-reports | Retrieve report history | Yes |
-| GET | /disease-reports/{id} | Retrieve report details | Yes |
-| DELETE | /disease-reports/{id} | Remove report history (optional policy) | Yes |
+| Method | Endpoint                      | Description                    | Authentication Required |
+| ------ | ----------------------------- | ------------------------------ | ----------------------- |
+| POST   | /disease-detection            | Submit crop image for analysis | Yes                     |
+| GET    | /disease-detection            | Retrieve report history        | Yes                     |
+| GET    | /disease-detection/{reportId} | Retrieve report details        | Yes                     |
+| DELETE | /disease-detection/{reportId} | Delete a report                | Yes                     |
 
 ### Business Rules
 
 - Reports belong to the authenticated user.
 - Uploaded images shall be validated.
 - Reports shall preserve diagnosis history.
+- Create requests use `multipart/form-data` with an `image` file and `profileId`.
+- Creation returns HTTP 201 with a report whose processing is asynchronous; use report detail/history to check status.
 
-## 6.6 AI Assistant
+## 6.8 AI Assistant
 
 ### Purpose
 
@@ -471,22 +478,36 @@ The AI Assistant API manages conversations and messages exchanged with the AgriS
 
 ### Endpoints
 
-| Method | Endpoint | Description | Authentication Required |
-|----------|--------------------------------------|-------------------------------------|-------------------------|
-| POST | /conversations | Start a conversation | Yes |
-| GET | /conversations | Retrieve conversations | Yes |
-| GET | /conversations/{id} | Retrieve conversation details | Yes |
-| POST | /conversations/{id}/messages | Send a new message | Yes |
-| GET | /conversations/{id}/messages | Retrieve conversation messages | Yes |
-| DELETE | /conversations/{id} | Archive/Delete conversation | Yes |
+| Method | Endpoint                                | Description                         | Authentication Required |
+| ------ | --------------------------------------- | ----------------------------------- | ----------------------- |
+| POST   | /ai-assistant                           | Start a conversation                | Yes                     |
+| GET    | /ai-assistant                           | Retrieve conversations              | Yes                     |
+| GET    | /ai-assistant/{conversationId}          | Retrieve conversation details       | Yes                     |
+| PATCH  | /ai-assistant/{conversationId}          | Update conversation title or status | Yes                     |
+| DELETE | /ai-assistant/{conversationId}          | Delete a conversation               | Yes                     |
+| POST   | /ai-assistant/{conversationId}/messages | Send a message                      | Yes                     |
+| GET    | /ai-assistant/{conversationId}/messages | Retrieve conversation messages      | Yes                     |
 
 ### Business Rules
 
 - Conversations belong to the authenticated user.
 - Messages belong to exactly one conversation.
 - Messages shall remain ordered chronologically.
+- Conversation creation requires a `title` and may include `profileId`; sending a message requires `content`.
 
-## 6.7 Admin
+## 6.9 Notifications
+
+### Endpoints
+
+| Method | Endpoint                            | Description                          | Authentication Required |
+| ------ | ----------------------------------- | ------------------------------------ | ----------------------- |
+| GET    | /notification                       | List notifications (`page`, `limit`) | Yes                     |
+| GET    | /notification/{notificationId}      | Retrieve one notification            | Yes                     |
+| PATCH  | /notification/{notificationId}/read | Mark one notification as read        | Yes                     |
+| PATCH  | /notification/read-all              | Mark all notifications as read       | Yes                     |
+| DELETE | /notification/{notificationId}      | Delete one notification              | Yes                     |
+
+## 6.10 Admin
 
 ### Purpose
 
@@ -494,19 +515,22 @@ The Admin API provides operational capabilities for managing the AgriSmart platf
 
 ### Endpoints
 
-| Method | Endpoint | Description | Authentication Required |
-|----------|------------------------------|-----------------------------|-------------------------|
-| GET | /admin/users | Retrieve user list | Yes (Admin) |
-| GET | /admin/users/{id} | Retrieve user details | Yes (Admin) |
-| PATCH | /admin/users/{id}/status | Update user status | Yes (Admin) |
-| GET | /admin/dashboard | Retrieve platform metrics | Yes (Admin) |
-| GET | /admin/reports | Retrieve operational reports | Yes (Admin) |
+| Method | Endpoint                     | Description                                                   | Authentication Required |
+| ------ | ---------------------------- | ------------------------------------------------------------- | ----------------------- |
+| GET    | /admin/dashboard/statistics  | Retrieve platform statistics                                  | Yes (Admin)             |
+| GET    | /admin/ai-usage/statistics   | Retrieve AI usage statistics                                  | Yes (Admin)             |
+| GET    | /admin/users                 | List users (supports search, role, status, page, limit)       | Yes (Admin)             |
+| GET    | /admin/users/{userId}        | Retrieve user details                                         | Yes (Admin)             |
+| PATCH  | /admin/users/{userId}/status | Update user status                                            | Yes (Admin)             |
+| GET    | /admin/activity              | List admin audit activities (supports filters and pagination) | Yes (Admin)             |
+| GET    | /admin/activity/{activityId} | Retrieve an admin audit activity                              | Yes (Admin)             |
 
 ### Business Rules
 
 - Administrative endpoints require administrator privileges.
 - Administrative operations shall be audited.
 - Administrators shall not bypass business validation rules.
+- The current API does not expose `/admin/dashboard` or `/admin/reports`; use the routes listed above.
 
 # 7. Error Handling
 
@@ -520,7 +544,7 @@ The objective is to provide consistent, meaningful, and secure error responses w
 
 The API follows these error handling principles:
 
-- Every failed request shall return a standardized error response.
+- Every failed API request shall return a standardized error response, except the health endpoint's documented database-down payload.
 - Error messages shall be understandable by API consumers.
 - Internal implementation details shall never be exposed.
 - Validation errors shall clearly identify invalid input.
@@ -530,25 +554,27 @@ The API follows these error handling principles:
 
 The API distinguishes the following categories of errors:
 
-| Category | Description |
-|----------|-------------|
-| Validation Error | Invalid client input |
-| Authentication Error | Missing or invalid authentication |
-| Authorization Error | Insufficient permissions |
-| Resource Error | Requested resource not found |
-| Business Rule Error | Operation violates business rules |
-| Rate Limit Error | Request limit exceeded |
-| Internal Server Error | Unexpected server-side failure |
+| Category              | Description                       |
+| --------------------- | --------------------------------- |
+| Validation Error      | Invalid client input              |
+| Authentication Error  | Missing or invalid authentication |
+| Authorization Error   | Insufficient permissions          |
+| Resource Error        | Requested resource not found      |
+| Business Rule Error   | Operation violates business rules |
+| Rate Limit Error      | Request limit exceeded            |
+| Internal Server Error | Unexpected server-side failure    |
 
 ## 7.4 Error Response Principles
 
-Error responses shall:
+Application error responses shall:
 
 - Use the standard response format.
 - Include a human-readable message.
 - Provide field-level validation details where applicable.
-- Include a trace identifier when available.
+- Include `retryAfter` and the `Retry-After` header when a rate-limit delay is available.
 - Avoid revealing internal stack traces or infrastructure details.
+
+The health endpoint uses its documented health-status response when the database is unavailable. The error handler does not currently return a `traceId`; stack traces are included only in development.
 
 ## 7.5 Logging & Monitoring
 
