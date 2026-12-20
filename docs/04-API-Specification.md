@@ -74,6 +74,10 @@ The platform provides a live interactive OpenAPI 3.0.3 specification mounted at:
 
 Developer teams and API consumers can inspect schemas, parameters, and execute live API requests directly from this endpoint.
 
+### 3.1.2 Browser Origins and Cookies
+
+Browser clients must call the API using the versioned base URL and send credentials so the browser includes the HttpOnly refresh-token cookie. The API allows credentialed CORS requests only from the origins listed in `CLIENT_URL` (comma-separated). Local UI development uses `http://localhost:3000`; deployments must set `CLIENT_URL` to the exact deployed UI origin, including scheme and port where applicable. `CLIENT_URL` is required by API environment validation; the fallback in the Express CORS middleware does not replace that requirement.
+
 ## 3.2 Content Type
 
 Request and response bodies shall use JSON unless otherwise specified.
