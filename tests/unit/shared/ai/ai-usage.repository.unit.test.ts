@@ -1,7 +1,13 @@
 /* eslint-disable @typescript-eslint/unbound-method */
 import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AIUsageRepository, AIUsageModel, AI_EXECUTION_STATUS, AI_OPERATION, type AIUsage } from '../../../../src/app/shared/ai/index.js';
+import {
+  AIUsageRepository,
+  AIUsageModel,
+  AI_EXECUTION_STATUS,
+  AI_OPERATION,
+  type AIUsage,
+} from '../../../../src/app/shared/ai/index.js';
 
 vi.mock('../../../../src/app/shared/ai/ai-usage/ai-usage.model.js', () => ({
   AIUsageModel: {
@@ -23,7 +29,7 @@ describe('AIUsageRepository', () => {
     const payload: AIUsage = {
       userId,
       operation: AI_OPERATION.CHAT,
-      model: 'mistral-small-latest',
+      model: 'nvidia/nemotron-3.5-super-vl:free',
       status: AI_EXECUTION_STATUS.SUCCESS,
       latencyMs: 120,
     };
@@ -44,7 +50,9 @@ describe('AIUsageRepository', () => {
   it('should find AI usage records by userId sorted by createdAt desc', async () => {
     const mockLean = vi.fn().mockResolvedValueOnce([]);
     const mockSort = vi.fn().mockReturnValue({ lean: mockLean });
-    vi.mocked(AIUsageModel.find).mockReturnValueOnce({ sort: mockSort } as unknown as ReturnType<typeof AIUsageModel.find>);
+    vi.mocked(AIUsageModel.find).mockReturnValueOnce({ sort: mockSort } as unknown as ReturnType<
+      typeof AIUsageModel.find
+    >);
 
     const results = await AIUsageRepository.findByUserId(userId);
 
@@ -57,7 +65,9 @@ describe('AIUsageRepository', () => {
     const mockLean = vi.fn().mockResolvedValueOnce([]);
     const mockLimit = vi.fn().mockReturnValue({ lean: mockLean });
     const mockSort = vi.fn().mockReturnValue({ limit: mockLimit });
-    vi.mocked(AIUsageModel.find).mockReturnValueOnce({ sort: mockSort } as unknown as ReturnType<typeof AIUsageModel.find>);
+    vi.mocked(AIUsageModel.find).mockReturnValueOnce({ sort: mockSort } as unknown as ReturnType<
+      typeof AIUsageModel.find
+    >);
 
     const results = await AIUsageRepository.findRecent(5);
 
@@ -81,16 +91,18 @@ describe('AIUsageRepository', () => {
     const count = await AIUsageRepository.countByOperation(AI_OPERATION.DISEASE_DETECTION);
 
     expect(count).toBe(20);
-    expect(AIUsageModel.countDocuments).toHaveBeenCalledWith({ operation: AI_OPERATION.DISEASE_DETECTION });
+    expect(AIUsageModel.countDocuments).toHaveBeenCalledWith({
+      operation: AI_OPERATION.DISEASE_DETECTION,
+    });
   });
 
   it('should calculate aggregate statistics across all operations', async () => {
     vi.mocked(AIUsageModel.countDocuments)
       .mockResolvedValueOnce(100) // total
-      .mockResolvedValueOnce(90)  // success
-      .mockResolvedValueOnce(10)  // failed
-      .mockResolvedValueOnce(40)  // chat
-      .mockResolvedValueOnce(30)  // crop
+      .mockResolvedValueOnce(90) // success
+      .mockResolvedValueOnce(10) // failed
+      .mockResolvedValueOnce(40) // chat
+      .mockResolvedValueOnce(30) // crop
       .mockResolvedValueOnce(30); // disease
 
     vi.mocked(AIUsageModel.aggregate)
@@ -122,9 +134,7 @@ describe('AIUsageRepository', () => {
       .mockResolvedValueOnce(0)
       .mockResolvedValueOnce(0);
 
-    vi.mocked(AIUsageModel.aggregate)
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([]);
+    vi.mocked(AIUsageModel.aggregate).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
 
     const stats = await AIUsageRepository.getStatistics();
 

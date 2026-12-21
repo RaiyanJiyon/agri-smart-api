@@ -1,46 +1,46 @@
 import type { CropRecommendationInput } from '../../../modules/crop-recommendations/index.js';
 
-export interface MistralUsage {
+export interface OpenRouterUsage {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
 }
-export interface MistralCropRecommendationInput {
+
+export interface OpenRouterCropRecommendationInput {
   profileId: string;
   inputParameters: CropRecommendationInput;
 }
 
-export interface MistralCropRecommendationOutput {
+export interface OpenRouterCropRecommendationOutput {
   recommendedCrops: string[];
   explanation: string;
   confidence: number | null;
-  usage: MistralUsage;
+  usage: OpenRouterUsage;
 }
 
-export interface MistralDiseaseDetectionInput {
+export interface OpenRouterDiseaseDetectionInput {
   imageUrl: string;
 }
 
-export interface MistralDiseaseDetectionOutput {
+export interface OpenRouterDiseaseDetectionOutput {
   disease: string;
   explanation: string;
   recommendedActions: string[];
   confidence: number | null;
-  usage: MistralUsage;
+  usage: OpenRouterUsage;
 }
 
-export interface MistralChatHistoryMessage {
+export interface OpenRouterChatHistoryMessage {
   role: 'user' | 'assistant';
   content: string;
 }
 
-export interface MistralChatInput {
+export interface OpenRouterChatInput {
   message: string;
-
-  conversationHistory: MistralChatHistoryMessage[];
+  conversationHistory: OpenRouterChatHistoryMessage[];
 }
 
-export interface MistralChatOutput {
+export interface OpenRouterChatOutput {
   message: string;
-  usage: MistralUsage;
+  usage: OpenRouterUsage;
 }

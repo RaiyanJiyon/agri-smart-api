@@ -1,7 +1,13 @@
 import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AIUsageService, AIUsageRepository, AI_EXECUTION_STATUS,
-  AI_OPERATION, type AIUsage, type AIUsageStatistics } from '../../../../src/app/shared/ai/index.js';
+import {
+  AIUsageService,
+  AIUsageRepository,
+  AI_EXECUTION_STATUS,
+  AI_OPERATION,
+  type AIUsage,
+  type AIUsageStatistics,
+} from '../../../../src/app/shared/ai/index.js';
 
 vi.mock('../../../../src/app/shared/ai/ai-usage/ai-usage.repository.js', () => ({
   AIUsageRepository: {
@@ -25,7 +31,7 @@ describe('AIUsageService', () => {
     const payload: AIUsage = {
       userId,
       operation: AI_OPERATION.CHAT,
-      model: 'mistral-small-latest',
+      model: 'nvidia/nemotron-3.5-super-vl:free',
       status: AI_EXECUTION_STATUS.SUCCESS,
       latencyMs: 150,
     };

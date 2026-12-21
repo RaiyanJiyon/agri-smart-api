@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { aiService } from '../../../../src/app/shared/ai/ai.service.js';
 import { AI_EXECUTION_STATUS, AIUsageService } from '../../../../src/app/shared/ai/index.js';
-import { MistralService } from '../../../../src/app/shared/integrations/mistral/mistral.service.js';
+import { OpenRouterService } from '../../../../src/app/shared/integrations/openrouter/openrouter.service.js';
 
-vi.mock('../../../../src/app/shared/integrations/mistral/mistral.service.js', () => ({
-  MistralService: {
+vi.mock('../../../../src/app/shared/integrations/openrouter/openrouter.service.js', () => ({
+  OpenRouterService: {
     generateCropRecommendation: vi.fn(),
     generateDiseaseDetection: vi.fn(),
     generateChatResponse: vi.fn(),
@@ -29,7 +29,7 @@ describe('AIService', () => {
 
   describe('generateCropRecommendation', () => {
     it('should generate crop recommendation successfully and record usage', async () => {
-      vi.mocked(MistralService.generateCropRecommendation).mockResolvedValueOnce({
+      vi.mocked(OpenRouterService.generateCropRecommendation).mockResolvedValueOnce({
         recommendedCrops: ['Rice'],
         explanation: 'Good soil',
         confidence: 0.95,
@@ -66,8 +66,8 @@ describe('AIService', () => {
       );
     });
 
-    it('should record failure and throw error when MistralService fails', async () => {
-      vi.mocked(MistralService.generateCropRecommendation).mockRejectedValueOnce(
+    it('should record failure and throw error when OpenRouterService fails', async () => {
+      vi.mocked(OpenRouterService.generateCropRecommendation).mockRejectedValueOnce(
         new Error('AI API rate limited')
       );
 
@@ -100,7 +100,7 @@ describe('AIService', () => {
 
   describe('generateDiseaseDetection', () => {
     it('should generate disease detection diagnosis successfully and record usage', async () => {
-      vi.mocked(MistralService.generateDiseaseDetection).mockResolvedValueOnce({
+      vi.mocked(OpenRouterService.generateDiseaseDetection).mockResolvedValueOnce({
         disease: 'Late Blight',
         explanation: 'Fungal infection detected',
         recommendedActions: ['Apply fungicide'],
@@ -128,7 +128,9 @@ describe('AIService', () => {
     });
 
     it('should record failure when disease detection throws non-Error object', async () => {
-      vi.mocked(MistralService.generateDiseaseDetection).mockRejectedValueOnce('String exception');
+      vi.mocked(OpenRouterService.generateDiseaseDetection).mockRejectedValueOnce(
+        'String exception'
+      );
 
       await expect(
         aiService.generateDiseaseDetection({
@@ -148,7 +150,7 @@ describe('AIService', () => {
 
   describe('generateChatResponse', () => {
     it('should generate chat response successfully and record usage', async () => {
-      vi.mocked(MistralService.generateChatResponse).mockResolvedValueOnce({
+      vi.mocked(OpenRouterService.generateChatResponse).mockResolvedValueOnce({
         message: 'Tomato plants require 1-2 inches of water per week.',
         usage: {
           promptTokens: 5,
@@ -175,7 +177,7 @@ describe('AIService', () => {
     });
 
     it('should record failure and throw error when chat response fails', async () => {
-      vi.mocked(MistralService.generateChatResponse).mockRejectedValueOnce(
+      vi.mocked(OpenRouterService.generateChatResponse).mockRejectedValueOnce(
         new Error('Network error')
       );
 

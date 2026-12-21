@@ -41,7 +41,6 @@
   "type": "module",
   "dependencies": {
     "@google/genai": "^2.16.0",
-    "@mistralai/mistralai": "^2.6.1",
     "argon2": "^0.45.1",
     "bullmq": "^6.1.0",
     "cloudinary": "^2.10.0",

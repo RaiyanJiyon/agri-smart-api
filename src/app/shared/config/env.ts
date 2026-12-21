@@ -28,8 +28,8 @@ interface envConfig {
     GEMINI_API_KEY: string;
     GEMINI_MODEL: string;
 
-    MISTRAL_API_KEY: string;
-    MISTRAL_MODEL: string;
+    OPENROUTER_API_KEY: string;
+    OPENROUTER_MODEL: string;
   };
 
   STORAGE: {
@@ -78,8 +78,8 @@ const loadEnvVariables = (): envConfig => {
     'PASSWORD_RESET_EXPIRES_IN',
     'GEMINI_API_KEY',
     'GEMINI_MODEL',
-    'MISTRAL_API_KEY',
-    'MISTRAL_MODEL',
+    'OPENROUTER_API_KEY',
+    'OPENROUTER_MODEL',
     'CLOUDINARY_CLOUD_NAME',
     'CLOUDINARY_API_KEY',
     'CLOUDINARY_API_SECRET',
@@ -160,8 +160,8 @@ const loadEnvVariables = (): envConfig => {
     AI: {
       GEMINI_API_KEY: process.env.GEMINI_API_KEY!,
       GEMINI_MODEL: process.env.GEMINI_MODEL!,
-      MISTRAL_API_KEY: process.env.MISTRAL_API_KEY!,
-      MISTRAL_MODEL: process.env.MISTRAL_MODEL!,
+      OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY!,
+      OPENROUTER_MODEL: process.env.OPENROUTER_MODEL!,
     },
 
     STORAGE: {

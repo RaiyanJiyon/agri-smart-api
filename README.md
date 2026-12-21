@@ -42,28 +42,28 @@ The backend is designed around a modular, layered architecture using **Node.js, 
 
 ## ✨ Features & Capabilities
 
-* **🔐 Authentication & Security**: Multi-session management, Argon2 password hashing, JWT Access & Refresh Token cookies, account recovery, rate limiting, and role-based access control (RBAC).
-* **🌾 AI Crop Recommendation**: Multi-factor crop advisory based on soil NPK ratios, rainfall, pH, temperature, and atmospheric humidity.
-* **🩺 Automated Plant Disease Detection**: Image diagnosis pipeline with cloud asset handling and BullMQ retry queues.
-* **🤖 AI Assistant**: Conversational AI integration via Google Gemini and Mistral AI models.
-* **📊 Dashboard & Metrics**: Personalized farmer metrics and activity aggregation.
-* **📜 Interactive Swagger Documentation**: Native OpenAPI 3.0.3 documentation hosted at `/api/v1/docs`.
-* **🐳 Container Native**: Multi-stage Docker containerization and Docker Compose orchestration.
+- **🔐 Authentication & Security**: Multi-session management, Argon2 password hashing, JWT Access & Refresh Token cookies, account recovery, rate limiting, and role-based access control (RBAC).
+- **🌾 AI Crop Recommendation**: Multi-factor crop advisory based on soil NPK ratios, rainfall, pH, temperature, and atmospheric humidity.
+- **🩺 Automated Plant Disease Detection**: Image diagnosis pipeline with cloud asset handling and BullMQ retry queues.
+- **🤖 AI Services**: Crop recommendations, image-based disease detection, and the farming assistant use the configured OpenRouter model.
+- **📊 Dashboard & Metrics**: Personalized farmer metrics and activity aggregation.
+- **📜 Interactive Swagger Documentation**: Native OpenAPI 3.0.3 documentation hosted at `/api/v1/docs`.
+- **🐳 Container Native**: Multi-stage Docker containerization and Docker Compose orchestration.
 
 ---
 
 ## 🛠️ Technology Stack
 
-| Component | Technology |
-| :--- | :--- |
-| **Runtime & Language** | Node.js (v20+ LTS) / TypeScript (v6) |
-| **Web Framework** | Express (v5) |
-| **Database & ODM** | MongoDB / Mongoose (v9) |
-| **Queue & Cache** | Redis (v7) / BullMQ (v6) |
-| **Validation & Security** | Zod (v4), Helmet, Argon2 |
-| **Testing & Coverage** | Vitest (v4) / v8 Coverage Engine |
-| **API Documentation** | OpenAPI 3.0.3 / Swagger UI Express |
-| **Package Manager** | `pnpm` (v10) |
+| Component                 | Technology                           |
+| :------------------------ | :----------------------------------- |
+| **Runtime & Language**    | Node.js (v20+ LTS) / TypeScript (v6) |
+| **Web Framework**         | Express (v5)                         |
+| **Database & ODM**        | MongoDB / Mongoose (v9)              |
+| **Queue & Cache**         | Redis (v7) / BullMQ (v6)             |
+| **Validation & Security** | Zod (v4), Helmet, Argon2             |
+| **Testing & Coverage**    | Vitest (v4) / v8 Coverage Engine     |
+| **API Documentation**     | OpenAPI 3.0.3 / Swagger UI Express   |
+| **Package Manager**       | `pnpm` (v10)                         |
 
 ---
 
@@ -121,8 +121,8 @@ pnpm dev
 
 Interactive API documentation is generated using OpenAPI 3.0.3 standards.
 
-* **Swagger UI Route**: `http://localhost:5000/api/v1/docs`
-* **Specification File**: [`src/app/docs/swagger.ts`](./src/app/docs/swagger.ts)
+- **Swagger UI Route**: `http://localhost:5000/api/v1/docs`
+- **Specification File**: [`src/app/docs/swagger.ts`](./src/app/docs/swagger.ts)
 
 ---
 

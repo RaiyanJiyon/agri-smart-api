@@ -1,5 +1,5 @@
 import { Types } from 'mongoose';
-import { MistralService } from '../integrations/mistral/mistral.service.js';
+import { OpenRouterService } from '../integrations/openrouter/openrouter.service.js';
 import { AI_EXECUTION_STATUS, AI_OPERATION } from './ai-usage/ai-usage.constant.js';
 import { AIUsageService } from './ai-usage/ai-usage.service.js';
 
@@ -21,7 +21,7 @@ class AIServiceImpl implements AIService {
     const startedAt = Date.now();
 
     try {
-      const result = await MistralService.generateCropRecommendation({
+      const result = await OpenRouterService.generateCropRecommendation({
         profileId: input.profileId,
         inputParameters: input.inputParameters,
       });
@@ -29,7 +29,7 @@ class AIServiceImpl implements AIService {
       await AIUsageService.record({
         userId: new Types.ObjectId(input.userId),
         operation: AI_OPERATION.CROP_RECOMMENDATION,
-        model: config.AI.MISTRAL_MODEL,
+        model: config.AI.OPENROUTER_MODEL,
         status: AI_EXECUTION_STATUS.SUCCESS,
         latencyMs: Date.now() - startedAt,
         promptTokens: result.usage.promptTokens,
@@ -48,7 +48,7 @@ class AIServiceImpl implements AIService {
       await AIUsageService.record({
         userId: new Types.ObjectId(input.userId),
         operation: AI_OPERATION.CROP_RECOMMENDATION,
-        model: config.AI.MISTRAL_MODEL,
+        model: config.AI.OPENROUTER_MODEL,
         status: AI_EXECUTION_STATUS.FAILED,
         latencyMs: Date.now() - startedAt,
         errorMessage: error instanceof Error ? error.message : 'Unknown AI error.',
@@ -64,14 +64,14 @@ class AIServiceImpl implements AIService {
     const startedAt = Date.now();
 
     try {
-      const result = await MistralService.generateDiseaseDetection({
+      const result = await OpenRouterService.generateDiseaseDetection({
         imageUrl: input.imageUrl,
       });
 
       await AIUsageService.record({
         userId: new Types.ObjectId(input.userId),
         operation: AI_OPERATION.DISEASE_DETECTION,
-        model: config.AI.MISTRAL_MODEL,
+        model: config.AI.OPENROUTER_MODEL,
         status: AI_EXECUTION_STATUS.SUCCESS,
         latencyMs: Date.now() - startedAt,
         promptTokens: result.usage.promptTokens,
@@ -91,7 +91,7 @@ class AIServiceImpl implements AIService {
       await AIUsageService.record({
         userId: new Types.ObjectId(input.userId),
         operation: AI_OPERATION.DISEASE_DETECTION,
-        model: config.AI.MISTRAL_MODEL,
+        model: config.AI.OPENROUTER_MODEL,
         status: AI_EXECUTION_STATUS.FAILED,
         latencyMs: Date.now() - startedAt,
         errorMessage: error instanceof Error ? error.message : 'Unknown AI error.',
@@ -105,7 +105,7 @@ class AIServiceImpl implements AIService {
     const startedAt = Date.now();
 
     try {
-      const result = await MistralService.generateChatResponse({
+      const result = await OpenRouterService.generateChatResponse({
         message: input.message,
         conversationHistory: input.conversationHistory,
       });
@@ -113,7 +113,7 @@ class AIServiceImpl implements AIService {
       await AIUsageService.record({
         userId: new Types.ObjectId(input.userId),
         operation: AI_OPERATION.CHAT,
-        model: config.AI.MISTRAL_MODEL,
+        model: config.AI.OPENROUTER_MODEL,
         status: AI_EXECUTION_STATUS.SUCCESS,
         latencyMs: Date.now() - startedAt,
         promptTokens: result.usage.promptTokens,
@@ -128,7 +128,7 @@ class AIServiceImpl implements AIService {
       await AIUsageService.record({
         userId: new Types.ObjectId(input.userId),
         operation: AI_OPERATION.CHAT,
-        model: config.AI.MISTRAL_MODEL,
+        model: config.AI.OPENROUTER_MODEL,
         status: AI_EXECUTION_STATUS.FAILED,
         latencyMs: Date.now() - startedAt,
         errorMessage: error instanceof Error ? error.message : 'Unknown AI error.',
