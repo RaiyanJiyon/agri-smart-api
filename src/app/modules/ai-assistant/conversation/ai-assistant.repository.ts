@@ -64,25 +64,14 @@ const updateByIdAndUserId = async (
   ).lean<Conversation | null>();
 };
 
-const softDeleteByIdAndUserId = async (
+const deleteByIdAndUserId = async (
   conversationId: Types.ObjectId,
   userId: Types.ObjectId
 ): Promise<Conversation | null> => {
-  return ConversationModel.findOneAndUpdate(
-    {
-      _id: conversationId,
-      userId,
-    },
-    {
-      $set: {
-        status: 'completed',
-      },
-    },
-    {
-      returnDocument: 'after',
-      runValidators: true,
-    }
-  ).lean<Conversation | null>();
+  return ConversationModel.findOneAndDelete({
+    _id: conversationId,
+    userId,
+  }).lean<Conversation | null>();
 };
 
 export const ConversationRepository = {
@@ -90,5 +79,5 @@ export const ConversationRepository = {
   findByUserId,
   findByIdAndUserId,
   updateByIdAndUserId,
-  softDeleteByIdAndUserId,
+  deleteByIdAndUserId,
 };

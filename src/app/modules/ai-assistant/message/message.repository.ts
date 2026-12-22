@@ -35,8 +35,13 @@ const findByIdAndConversationId = async (
   }).lean<Message | null>();
 };
 
+const deleteByConversationId = async (conversationId: Types.ObjectId): Promise<void> => {
+  await MessageModel.deleteMany({ conversationId });
+};
+
 export const MessageRepository = {
   create,
   findByConversationId,
   findByIdAndConversationId,
+  deleteByConversationId,
 };

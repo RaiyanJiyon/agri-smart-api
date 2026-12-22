@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConversationService } from '../../../../src/app/modules/ai-assistant/conversation/ai-assistant.service.js';
 import { ConversationRepository } from '../../../../src/app/modules/ai-assistant/conversation/ai-assistant.repository.js';
 import { ProfileRepository } from '../../../../src/app/modules/profile/profile.repository.js';
+import { MessageRepository } from '../../../../src/app/modules/ai-assistant/message/message.repository.js';
 import { CONVERSATION_STATUS } from '../../../../src/app/modules/ai-assistant/conversation/ai-assistant.constant.js';
 import {
   createMockProfile,
@@ -10,18 +11,21 @@ import {
   createMockConversationList,
 } from '../../../fixtures/index.js';
 
-vi.mock(
-  '../../../../src/app/modules/ai-assistant/conversation/ai-assistant.repository.js',
-  () => ({
-    ConversationRepository: {
-      create: vi.fn(),
-      findByUserId: vi.fn(),
-      findByIdAndUserId: vi.fn(),
-      updateByIdAndUserId: vi.fn(),
-      softDeleteByIdAndUserId: vi.fn(),
-    },
-  })
-);
+vi.mock('../../../../src/app/modules/ai-assistant/conversation/ai-assistant.repository.js', () => ({
+  ConversationRepository: {
+    create: vi.fn(),
+    findByUserId: vi.fn(),
+    findByIdAndUserId: vi.fn(),
+    updateByIdAndUserId: vi.fn(),
+    deleteByIdAndUserId: vi.fn(),
+  },
+}));
+
+vi.mock('../../../../src/app/modules/ai-assistant/message/message.repository.js', () => ({
+  MessageRepository: {
+    deleteByConversationId: vi.fn(),
+  },
+}));
 
 vi.mock('../../../../src/app/modules/profile/profile.repository.js', () => ({
   ProfileRepository: {
@@ -196,30 +200,33 @@ describe('ConversationService', () => {
   });
 
   describe('deleteMyConversation', () => {
-    it('should soft delete conversation when found', async () => {
+    it('should delete the conversation and its messages when found', async () => {
       const userId = new mongoose.Types.ObjectId();
       const conversationId = new mongoose.Types.ObjectId();
       const conversation = createMockConversation({
         _id: conversationId,
         userId,
-        status: CONVERSATION_STATUS.COMPLETED,
+        status: CONVERSATION_STATUS.ACTIVE,
       });
 
-      vi.mocked(ConversationRepository.softDeleteByIdAndUserId).mockResolvedValue(conversation);
+      vi.mocked(ConversationRepository.findByIdAndUserId).mockResolvedValue(conversation);
+      vi.mocked(MessageRepository.deleteByConversationId).mockResolvedValue();
+      vi.mocked(ConversationRepository.deleteByIdAndUserId).mockResolvedValue(conversation);
 
       await ConversationService.deleteMyConversation(conversationId, userId);
 
-      expect(ConversationRepository.softDeleteByIdAndUserId).toHaveBeenCalledWith(
+      expect(MessageRepository.deleteByConversationId).toHaveBeenCalledWith(conversationId);
+      expect(ConversationRepository.deleteByIdAndUserId).toHaveBeenCalledWith(
         conversationId,
         userId
       );
     });
 
-    it('should throw NOT_FOUND when soft deleting non-existent conversation', async () => {
+    it('should throw NOT_FOUND when deleting a non-existent conversation', async () => {
       const userId = new mongoose.Types.ObjectId();
       const conversationId = new mongoose.Types.ObjectId();
 
-      vi.mocked(ConversationRepository.softDeleteByIdAndUserId).mockResolvedValue(null);
+      vi.mocked(ConversationRepository.findByIdAndUserId).mockResolvedValue(null);
 
       await expect(
         ConversationService.deleteMyConversation(conversationId, userId)
@@ -227,6 +234,7 @@ describe('ConversationService', () => {
         statusCode: 404,
         message: 'Conversation not found.',
       });
+      expect(MessageRepository.deleteByConversationId).not.toHaveBeenCalled();
     });
   });
 });
