@@ -8,7 +8,6 @@ import { ProfileRepository } from '../../profile/index.js';
 import { ApiError } from '../../../shared/errors/index.js';
 import { HTTP_STATUS } from '../../../shared/constants/index.js';
 import { ConversationRepository } from './ai-assistant.repository.js';
-import { MessageRepository } from '../message/message.repository.js';
 
 const createConversation = async (
   userId: Types.ObjectId,
@@ -76,8 +75,7 @@ const deleteMyConversation = async (
     throw new ApiError(HTTP_STATUS.NOT_FOUND, 'Conversation not found.');
   }
 
-  await MessageRepository.deleteByConversationId(conversationId);
-  await ConversationRepository.deleteByIdAndUserId(conversationId, userId);
+  await ConversationRepository.softDeleteByIdAndUserId(conversationId, userId);
 };
 
 export const ConversationService = {

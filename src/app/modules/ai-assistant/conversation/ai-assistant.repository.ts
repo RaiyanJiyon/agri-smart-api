@@ -4,6 +4,7 @@ import type {
   CreateConversationPayload,
   UpdateConversationPayload,
 } from './ai-assistant.interface.js';
+import { CONVERSATION_STATUS } from './ai-assistant.constant.js';
 import { ConversationModel } from './ai-assistant.model.js';
 
 const create = async (
@@ -64,14 +65,20 @@ const updateByIdAndUserId = async (
   ).lean<Conversation | null>();
 };
 
-const deleteByIdAndUserId = async (
+const softDeleteByIdAndUserId = async (
   conversationId: Types.ObjectId,
   userId: Types.ObjectId
 ): Promise<Conversation | null> => {
-  return ConversationModel.findOneAndDelete({
-    _id: conversationId,
-    userId,
-  }).lean<Conversation | null>();
+  return ConversationModel.findOneAndUpdate(
+    { _id: conversationId, userId },
+    {
+      $set: {
+        status: CONVERSATION_STATUS.COMPLETED,
+        lastActivityAt: new Date(),
+      },
+    },
+    { returnDocument: 'after', runValidators: true }
+  ).lean<Conversation | null>();
 };
 
 export const ConversationRepository = {
@@ -79,5 +86,5 @@ export const ConversationRepository = {
   findByUserId,
   findByIdAndUserId,
   updateByIdAndUserId,
-  deleteByIdAndUserId,
+  softDeleteByIdAndUserId,
 };

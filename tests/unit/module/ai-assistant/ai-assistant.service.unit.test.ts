@@ -17,7 +17,7 @@ vi.mock('../../../../src/app/modules/ai-assistant/conversation/ai-assistant.repo
     findByUserId: vi.fn(),
     findByIdAndUserId: vi.fn(),
     updateByIdAndUserId: vi.fn(),
-    deleteByIdAndUserId: vi.fn(),
+    softDeleteByIdAndUserId: vi.fn(),
   },
 }));
 
@@ -200,7 +200,7 @@ describe('ConversationService', () => {
   });
 
   describe('deleteMyConversation', () => {
-    it('should delete the conversation and its messages when found', async () => {
+    it('should mark the conversation completed when found', async () => {
       const userId = new mongoose.Types.ObjectId();
       const conversationId = new mongoose.Types.ObjectId();
       const conversation = createMockConversation({
@@ -210,13 +210,11 @@ describe('ConversationService', () => {
       });
 
       vi.mocked(ConversationRepository.findByIdAndUserId).mockResolvedValue(conversation);
-      vi.mocked(MessageRepository.deleteByConversationId).mockResolvedValue();
-      vi.mocked(ConversationRepository.deleteByIdAndUserId).mockResolvedValue(conversation);
+      vi.mocked(ConversationRepository.softDeleteByIdAndUserId).mockResolvedValue(conversation);
 
       await ConversationService.deleteMyConversation(conversationId, userId);
 
-      expect(MessageRepository.deleteByConversationId).toHaveBeenCalledWith(conversationId);
-      expect(ConversationRepository.deleteByIdAndUserId).toHaveBeenCalledWith(
+      expect(ConversationRepository.softDeleteByIdAndUserId).toHaveBeenCalledWith(
         conversationId,
         userId
       );
