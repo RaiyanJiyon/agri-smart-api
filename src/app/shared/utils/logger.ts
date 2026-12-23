@@ -18,21 +18,33 @@ const winstonLogger = winston.createLogger({
   transports,
 });
 
+function normalizeMeta(meta: unknown): unknown {
+  if (meta instanceof Error) {
+    return {
+      name: meta.name,
+      message: meta.message,
+      stack: meta.stack,
+    };
+  }
+
+  return meta;
+}
+
 class Logger {
   public info(message: string, meta?: unknown): void {
-    winstonLogger.info(message, { meta });
+    winstonLogger.info(message, { meta: normalizeMeta(meta) });
   }
 
   public warn(message: string, meta?: unknown): void {
-    winstonLogger.warn(message, { meta });
+    winstonLogger.warn(message, { meta: normalizeMeta(meta) });
   }
 
   public error(message: string, meta?: unknown): void {
-    winstonLogger.error(message, { meta });
+    winstonLogger.error(message, { meta: normalizeMeta(meta) });
   }
 
   public debug(message: string, meta?: unknown): void {
-    winstonLogger.debug(message, { meta });
+    winstonLogger.debug(message, { meta: normalizeMeta(meta) });
   }
 }
 
