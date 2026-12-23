@@ -247,8 +247,8 @@ describe('Disease Detection Worker', () => {
       expect(eventHandlers.failed).toBeDefined();
       eventHandlers.failed?.(undefined, new Error('Orphan fail'));
       expect(logger.error).toHaveBeenCalledWith(
-        '[DiseaseDetectionWorker] Job failed: undefined',
-        expect.any(Error)
+        '[DiseaseDetectionWorker] Job failed: undefined: Error: Orphan fail',
+        expect.objectContaining({ stack: expect.stringContaining('Error: Orphan fail') })
       );
     });
 
