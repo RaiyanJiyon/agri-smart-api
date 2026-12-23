@@ -94,7 +94,12 @@ diseaseDetectionWorker.on('completed', (job) => {
 });
 
 diseaseDetectionWorker.on('failed', (job, error) => {
-  logger.error(`[DiseaseDetectionWorker] Job failed: ${job?.id}`, error);
+  const errorMessage = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const errorStack = error instanceof Error ? error.stack : undefined;
+  logger.error(
+    `[DiseaseDetectionWorker] Job failed: ${job?.id}: ${errorMessage}`,
+    errorStack ? { stack: errorStack } : undefined
+  );
 
   if (!job) {
     return;
