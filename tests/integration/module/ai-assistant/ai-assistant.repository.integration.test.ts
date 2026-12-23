@@ -163,8 +163,8 @@ describe('ConversationRepository integration', () => {
     });
   });
 
-  describe('softDeleteByIdAndUserId', () => {
-    it('should set status to completed when soft deleting', async () => {
+  describe('deleteByIdAndUserId', () => {
+    it('should delete the conversation owned by the user', async () => {
       const created = await ConversationModel.create({
         userId,
         title: 'Active Chat',
@@ -172,13 +172,12 @@ describe('ConversationRepository integration', () => {
         lastActivityAt: new Date(),
       });
 
-      const softDeleted = await ConversationRepository.softDeleteByIdAndUserId(created._id, userId);
+      const deleted = await ConversationRepository.deleteByIdAndUserId(created._id, userId);
 
-      expect(softDeleted).not.toBeNull();
-      expect(softDeleted?.status).toBe(CONVERSATION_STATUS.COMPLETED);
+      expect(deleted).not.toBeNull();
 
       const stored = await ConversationModel.findById(created._id);
-      expect(stored?.status).toBe(CONVERSATION_STATUS.COMPLETED);
+      expect(stored).toBeNull();
     });
   });
 });

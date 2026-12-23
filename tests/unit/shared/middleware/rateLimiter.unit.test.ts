@@ -1,5 +1,23 @@
 import type { NextFunction, Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('rate-limiter-flexible', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('rate-limiter-flexible')>();
+
+  return {
+    ...actual,
+    RateLimiterRedis: class {
+      constructor(options: unknown) {
+        void options;
+      }
+
+      consume(): Promise<never> {
+        return Promise.reject(new Error('Redis is unavailable in this unit test.'));
+      }
+    },
+  };
+});
+
 import {
   adminRateLimiter,
   aiRateLimiter,
