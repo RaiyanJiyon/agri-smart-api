@@ -246,12 +246,12 @@ API requests shall follow these principles:
 
 Successful API operations return the following structure:
 
-| Field      | Purpose                                                               |
-| ---------- | --------------------------------------------------------------------- |
-| statusCode | HTTP status code                                                      |
-| success    | Always `true`                                                         |
-| message    | Human-readable summary of the operation                               |
-| data       | Business data returned by the operation; may be `null`                |
+| Field      | Purpose                                                                 |
+| ---------- | ----------------------------------------------------------------------- |
+| statusCode | HTTP status code                                                        |
+| success    | Always `true`                                                           |
+| message    | Human-readable summary of the operation                                 |
+| data       | Business data returned by the operation; may be `null`                  |
 | meta       | Optional envelope-level metadata; no current route populates this field |
 
 ## 5.4 Standard Error Response
@@ -381,18 +381,21 @@ The User Profile API manages the authenticated user's profile.
 
 ### Endpoints
 
-| Method | Endpoint    | Description              | Authentication Required |
-| ------ | ----------- | ------------------------ | ----------------------- |
-| GET    | /profile/me | Retrieve current profile | Yes                     |
-| PATCH  | /profile/me | Update current profile   | Yes                     |
+| Method | Endpoint           | Description                      | Authentication Required |
+| ------ | ------------------ | -------------------------------- | ----------------------- |
+| GET    | /profile/me        | Retrieve current profile         | Yes                     |
+| PATCH  | /profile/me        | Update current profile           | Yes                     |
+| PUT    | /profile/me/avatar | Upload or replace profile avatar | Yes                     |
+| DELETE | /profile/me/avatar | Remove profile avatar            | Yes                     |
 
 ### Business Rules
 
 - Every user owns exactly one profile.
 - Users may update only their own profile.
 - Profile updates shall be validated before persistence.
-- Profile updates may include `firstName`, `lastName`, `phone`, `avatar` (URL), and `address`.
-- Dedicated avatar upload/delete endpoints are not currently implemented.
+- Profile details may include `firstName`, `lastName`, `phone`, and `address`.
+- Avatar uploads use `multipart/form-data` with an `image` field containing JPEG, PNG, or WebP up to 5 MiB.
+- Avatar images are stored in Cloudinary and replaced or removed images are cleaned up when possible.
 
 ## 6.4 Farms
 

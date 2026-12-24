@@ -602,7 +602,6 @@ export const swaggerSpec = {
                   firstName: { type: 'string', minLength: 2, maxLength: 50 },
                   lastName: { type: 'string', minLength: 2, maxLength: 50 },
                   phone: { type: 'string', pattern: '^01[0-9]{9}$' },
-                  avatar: { type: 'string', format: 'uri' },
                   address: { type: 'string', minLength: 5, maxLength: 300 },
                 },
               },
@@ -613,6 +612,44 @@ export const swaggerSpec = {
           200: { description: 'Profile updated.' },
           400: { $ref: '#/components/responses/BadRequest' },
           401: { $ref: '#/components/responses/Unauthorized' },
+        },
+      },
+    },
+    '/profile/me/avatar': {
+      put: {
+        tags: ['Profile'],
+        summary: 'Upload or replace the current profile avatar',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                required: ['image'],
+                properties: {
+                  image: { type: 'string', format: 'binary' },
+                },
+              },
+              encoding: { image: { contentType: 'image/jpeg, image/png, image/webp' } },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Avatar uploaded and profile returned.' },
+          400: { $ref: '#/components/responses/BadRequest' },
+          401: { $ref: '#/components/responses/Unauthorized' },
+          404: { $ref: '#/components/responses/NotFound' },
+        },
+      },
+      delete: {
+        tags: ['Profile'],
+        summary: 'Remove the current profile avatar',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: 'Avatar removed and profile returned.' },
+          401: { $ref: '#/components/responses/Unauthorized' },
+          404: { $ref: '#/components/responses/NotFound' },
         },
       },
     },

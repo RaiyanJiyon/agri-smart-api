@@ -32,6 +32,12 @@ const ProfileSchema = new Schema<Profile>(
       trim: true,
     },
 
+    avatarPublicId: {
+      type: String,
+      trim: true,
+      select: false,
+    },
+
     address: {
       type: String,
       trim: true,

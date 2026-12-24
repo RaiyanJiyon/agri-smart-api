@@ -23,8 +23,6 @@ export const UpdateProfileValidationSchema = z.object({
         .regex(/^01\d{9}$/, 'Please provide a valid Bangladeshi phone number.')
         .optional(),
 
-      avatar: z.string().trim().url('Avatar must be a valid URL.').optional(),
-
       address: z
         .string()
         .trim()

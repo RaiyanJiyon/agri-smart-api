@@ -10,9 +10,13 @@ const create = async (payload: Profile, session?: ClientSession): Promise<Profil
 };
 
 export const findByUserId = async (userId: Types.ObjectId): Promise<Profile | null> => {
-  return ProfileModel.findOne({
-    userId: userId,
-  });
+  return ProfileModel.findOne({ userId });
+};
+
+export const findByUserIdWithAvatarPublicId = async (
+  userId: Types.ObjectId
+): Promise<Profile | null> => {
+  return ProfileModel.findOne({ userId }).select('+avatarPublicId');
 };
 
 export const updateByUserId = async (
@@ -31,8 +35,18 @@ export const updateByUserId = async (
   );
 };
 
+export const clearAvatarByUserId = async (userId: Types.ObjectId): Promise<Profile | null> => {
+  return ProfileModel.findOneAndUpdate(
+    { userId },
+    { $unset: { avatar: 1, avatarPublicId: 1 } },
+    { runValidators: true, returnDocument: 'after' }
+  );
+};
+
 export const ProfileRepository = {
   create,
   findByUserId,
+  findByUserIdWithAvatarPublicId,
   updateByUserId,
+  clearAvatarByUserId,
 };

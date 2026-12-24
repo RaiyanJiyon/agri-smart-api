@@ -15,10 +15,13 @@ export const fileFilter: multer.Options['fileFilter'] = (_req, file, callback) =
   callback(null, true);
 };
 
-export const uploadCropImage = multer({
+const uploadImage = multer({
   storage,
   limits: {
     fileSize: MAX_IMAGE_SIZE,
   },
   fileFilter,
 });
+
+export const uploadCropImage = uploadImage;
+export const uploadProfileImage = uploadImage;
