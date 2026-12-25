@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { config } from '../../config/index.js';
 import type {
   OpenRouterChatInput,
@@ -15,6 +16,8 @@ import {
 import { getOpenRouterUsage, parseJsonResponse } from './openrouter.utils.js';
 
 const OPENROUTER_CHAT_COMPLETIONS_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const MAX_DISEASE_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_DISEASE_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 interface OpenRouterMessage {
   role: 'system' | 'user' | 'assistant';
@@ -83,6 +86,28 @@ const getResponseContent = (response: OpenRouterCompletion): string => {
   return content;
 };
 
+const fetchImageAsDataUrl = async (imageUrl: string): Promise<string> => {
+  const response = await fetch(imageUrl, {
+    signal: AbortSignal.timeout(30_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Could not retrieve crop image from storage (${response.status}).`);
+  }
+
+  const contentType = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
+  if (!contentType || !ALLOWED_DISEASE_IMAGE_TYPES.has(contentType)) {
+    throw new Error('Stored crop image has an unsupported content type.');
+  }
+
+  const image = Buffer.from(await response.arrayBuffer());
+  if (image.byteLength > MAX_DISEASE_IMAGE_BYTES) {
+    throw new Error('Stored crop image exceeds the 5 MiB limit.');
+  }
+
+  return `data:${contentType};base64,${image.toString('base64')}`;
+};
+
 const generateCropRecommendation = async (
   input: OpenRouterCropRecommendationInput
 ): Promise<OpenRouterCropRecommendationOutput> => {
@@ -120,6 +145,8 @@ Rules:
 const generateDiseaseDetection = async (
   input: OpenRouterDiseaseDetectionInput
 ): Promise<OpenRouterDiseaseDetectionOutput> => {
+  // Some OpenRouter providers accept image data URLs but reject remotely hosted image URLs.
+  const imageDataUrl = await fetchImageAsDataUrl(input.imageUrl);
   const prompt = `
 You are an agricultural plant disease detection assistant.
 
@@ -149,7 +176,7 @@ Rules:
       role: 'user',
       content: [
         { type: 'text', text: prompt },
-        { type: 'image_url', image_url: { url: input.imageUrl } },
+        { type: 'image_url', image_url: { url: imageDataUrl } },
       ],
     },
   ]);
